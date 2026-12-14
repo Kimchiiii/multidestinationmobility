@@ -31,6 +31,8 @@ const I18N = {
     nav_universities: "35 Universities",
     nav_calendar: "Personal Calendar",
     nav_kyc: "Passport KYC",
+    nav_create_program: "Create Program",
+    nav_applicants: "Applicant Selection",
     nav_admin: "Admin & Builder",
     nav_qr: "QR Fair Generator",
     search_placeholder: "Search 146 programs by name, university, city, or field...",
@@ -85,6 +87,8 @@ const I18N = {
     nav_universities: "35 มหาวิทยาลัย",
     nav_calendar: "ปฏิทินส่วนตัว",
     nav_kyc: "ยืนยันตัวตน Passport",
+    nav_create_program: "สร้างโปรแกรมใหม่",
+    nav_applicants: "คัดเลือกผู้สมัคร",
     nav_admin: "สร้างโครงการ & แอดมิน",
     nav_qr: "สร้าง QR งานแนะแนว",
     search_placeholder: "ค้นหา 146 โปรแกรมจริงตามชื่อ, มหาวิทยาลัย, เมือง หรือกลุ่มสาขาวิชา...",
@@ -281,6 +285,8 @@ function handleNavigation(target) {
     openKycModal();
   } else if (target === 'admin') {
     openAdminModal();
+  } else if (target === 'applicants') {
+    openApplicantsReviewModal();
   } else if (target === 'map') {
     document.getElementById('mapSectionWidget')?.scrollIntoView({ behavior: 'smooth' });
   } else if (target === 'alumni') {
@@ -425,6 +431,12 @@ function renderPrograms() {
   if (!container) return;
 
   const filtered = AppState.programs.filter(prog => {
+    // Role-based Program Visibility: University Admin sees own university (Host / Co-Host)
+    if (V2State && V2State.currentRole === 'uni_admin') {
+      const abbr = (prog.university_abbr || '').toUpperCase();
+      if (!abbr.includes('CMU')) return false;
+    }
+
     // Search Query
     if (AppState.searchQuery) {
       const q = AppState.searchQuery;
@@ -537,74 +549,65 @@ function renderPrograms() {
     const statusText = st.text;
 
     return `
-      <div class="course-item-card">
-        <div class="course-thumb-box">
-          <img src="${prog.image}" alt="${prog.title}" class="course-thumb-img" loading="lazy" />
-          <span class="card-status-badge ${statusCls}">${statusText}</span>
-          <label class="card-top-checkbox" onclick="event.stopPropagation()">
+      <div class="editorial-card">
+        <div class="editorial-thumb">
+          <img src="${prog.image}" alt="${prog.title}" loading="lazy" />
+          <label class="editorial-compare-chk" onclick="event.stopPropagation()">
             <input type="checkbox" ${isCompared ? 'checked' : ''} onchange="toggleCompareProgram('${prog.id}', this.checked)" />
             <span>${t('btn_compare_add')}</span>
           </label>
+          <span class="editorial-status-pill ${statusCls}">${statusText}</span>
         </div>
 
-        <div class="course-card-content">
-          <div class="destinations-route-pill">
-            <span>📍 ${prog.province} • ${prog.region}</span>
+        <div class="editorial-body">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px;">
+            <span class="editorial-cat-pill" style="margin-bottom:0;">${prog.theme}</span>
+            <span style="font-size:0.72rem; font-weight:800; color:#64748b;">${prog.university_abbr}</span>
           </div>
 
-          <span class="badge-tag-category ${prog.tag_class}">${prog.theme}</span>
-
-          <h3 class="course-card-title" title="${prog.title}" onclick="openProgramDetailsModal('${prog.id}')" style="cursor: pointer;">
+          <h3 class="editorial-title" title="${prog.title}" onclick="openProgramDetailsModal('${prog.id}')">
             ${prog.title}
           </h3>
 
-          <div class="specs-chips-row">
-            <span class="spec-chip">⏱️ ${prog.duration_display}</span>
-            <span class="spec-chip ${prog.credit_transfer ? 'credit' : ''}">
-              🎓 ${prog.credit_transfer ? 'Credit Transfer' : 'Certificate'}
-            </span>
-            <span class="spec-chip">👥 ${prog.capacity_display}</span>
+          <p class="editorial-desc">
+            ${prog.university_en || prog.university_abbr} • ${prog.province} (${prog.region}) • ${prog.credit_transfer ? 'Credit Transfer' : 'Certificate'}
+          </p>
+
+          <div class="editorial-meta">
+            <span>${prog.duration_display}</span>
+            <span>•</span>
+            <span>${prog.capacity_display}</span>
           </div>
-
-          <div class="card-bottom-footer">
-            <div class="host-unis-stack">
-              <div class="uni-mini-badge" style="background-color: ${uni.color || '#6254f6'};">
-                ${prog.university_abbr}
-              </div>
-              <span class="uni-name-text">${prog.university_abbr}</span>
-            </div>
-
-            <div class="fee-col">
-              <span class="fee-amount-text">${prog.cost_display}</span>
-              <span class="fee-sub-text">${prog.confirm_status}</span>
-            </div>
-          </div>
-
-          <div style="display:flex; gap:6px; margin-top:10px; padding-top:8px; border-top:1px solid var(--border-subtle);">
-            <button onclick="openProgramDetailsModal('${prog.id}')" style="flex:1; padding:6px 8px; border-radius:8px; border:1px solid var(--border-subtle); background:#ffffff; color:var(--text-dark); font-size:0.74rem; font-weight:800; cursor:pointer;">
-              ${AppState.lang === 'th' ? 'ดูรายละเอียด' : 'More detail'}
-            </button>
-            ${statusCls === 'status-closed'
-              ? `<button disabled style="flex:1; padding:6px 8px; border-radius:8px; border:none; background:#e2e8f0; color:#64748b; font-size:0.74rem; font-weight:800; cursor:not-allowed;">${AppState.lang === 'th' ? 'ปิดรับแล้ว' : 'Closed'}</button>`
-              : V2State.applications.some(a => a.programId === prog.id && a.status !== 'Cancelled')
-                ? `<button onclick="openCalendarModal()" style="flex:1; padding:6px 8px; border-radius:8px; border:none; background:#10b981; color:#ffffff; font-size:0.74rem; font-weight:800; cursor:pointer;">${AppState.lang === 'th' ? 'สมัครแล้ว ✓' : 'Applied ✓'}</button>`
-                : `<button onclick="applyProgramToCalendar('${prog.id}')" style="flex:1; padding:6px 8px; border-radius:8px; border:none; background:var(--primary); color:#ffffff; font-size:0.74rem; font-weight:800; cursor:pointer;">${AppState.lang === 'th' ? 'สมัครเข้าร่วม' : 'Apply Now'}</button>`}
-          </div>
-
-          ${canManageProgram(prog) ? `
-            <div style="display:flex; gap:6px; margin-top:8px; padding-top:8px; border-top:1px dashed var(--border-subtle); flex-wrap:wrap;">
-              <button onclick="openProgramApplicantsManager('${prog.id}')" style="flex:1.2; padding:5px 8px; border-radius:8px; border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; font-size:0.72rem; font-weight:800; cursor:pointer;">
-                ${AppState.lang === 'th' ? 'ผู้สมัคร' : 'Applicants'} (${getProgramApplicantCount(prog.id)})
-              </button>
-              <button onclick="editProgramScoped('${prog.id}')" style="flex:1; padding:5px 8px; border-radius:8px; border:1px solid var(--primary-light); background:var(--primary-bg); color:var(--primary); font-size:0.72rem; font-weight:800; cursor:pointer;">
-                ${AppState.lang === 'th' ? 'แก้ไข' : 'Edit'}
-              </button>
-              <button onclick="deleteProgramScoped('${prog.id}')" style="flex:1; padding:5px 8px; border-radius:8px; border:1px solid #fecdd3; background:#fff1f2; color:#be123c; font-size:0.72rem; font-weight:800; cursor:pointer;">
-                ${AppState.lang === 'th' ? 'ลบ' : 'Delete'}
-              </button>
-            </div>
-          ` : ''}
         </div>
+
+        <div class="editorial-footer">
+          <div>
+            <div class="editorial-price">${prog.cost_display}</div>
+            <div class="editorial-price-sub" onclick="openProgramDetailsModal('${prog.id}')" style="cursor:pointer; text-decoration:underline;">
+              ${AppState.lang === 'th' ? 'ดูรายละเอียด' : 'More detail'}
+            </div>
+          </div>
+
+          ${statusCls === 'status-closed'
+            ? `<button disabled class="editorial-btn-closed">${AppState.lang === 'th' ? 'ปิดรับแล้ว' : 'Closed'}</button>`
+            : V2State.applications.some(a => a.programId === prog.id && a.status !== 'Cancelled')
+              ? `<button onclick="openCalendarModal()" class="editorial-btn-applied">${AppState.lang === 'th' ? 'สมัครแล้ว ✓' : 'Applied ✓'}</button>`
+              : `<button onclick="applyProgramToCalendar('${prog.id}')" class="editorial-btn-black">↗ ${AppState.lang === 'th' ? 'สมัครเข้าร่วม' : 'Enroll Now'}</button>`}
+        </div>
+
+        ${canManageProgram(prog) ? `
+          <div style="display:flex; gap:6px; padding:0 20px 14px 20px; flex-wrap:wrap;">
+            <button onclick="openProgramApplicantsManager('${prog.id}')" style="flex:1.2; padding:5px 8px; border-radius:8px; border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; font-size:0.72rem; font-weight:800; cursor:pointer;">
+              ${AppState.lang === 'th' ? 'ผู้สมัคร' : 'Applicants'} (${getProgramApplicantCount(prog.id)})
+            </button>
+            <button onclick="editProgramScoped('${prog.id}')" style="flex:1; padding:5px 8px; border-radius:8px; border:1px solid var(--primary-light); background:var(--primary-bg); color:var(--primary); font-size:0.72rem; font-weight:800; cursor:pointer;">
+              ${AppState.lang === 'th' ? 'แก้ไข' : 'Edit'}
+            </button>
+            <button onclick="deleteProgramScoped('${prog.id}')" style="flex:1; padding:5px 8px; border-radius:8px; border:1px solid #fecdd3; background:#fff1f2; color:#be123c; font-size:0.72rem; font-weight:800; cursor:pointer;">
+              ${AppState.lang === 'th' ? 'ลบ' : 'Delete'}
+            </button>
+          </div>
+        ` : ''}
       </div>
     `;
   }).join('');
@@ -913,42 +916,42 @@ function renderAlumniWidgets() {
 
 // Official Program / Main Web URLs for 35 Thai Universities
 const UNI_OFFICIAL_URLS = {
-  CMU: 'https://www.cmu.ac.th/en/',
-  CU: 'https://www.chula.ac.th/en/',
-  MU: 'https://mahidol.ac.th',
+  CMU: 'https://ird.oou.cmu.ac.th/',
+  CU: 'https://www.inter.chula.ac.th/',
+  MU: 'https://op.mahidol.ac.th/ir/',
   KU: 'https://www.ku.ac.th/en',
-  TU: 'https://tu.ac.th/en',
-  KKU: 'https://www.kku.ac.th',
-  PSU: 'https://www.psu.ac.th/en/',
+  TU: 'https://oia.tu.ac.th/',
+  KKU: 'https://iad.kku.ac.th/',
+  PSU: 'https://inter.psu.ac.th/',
   KMUTT: 'https://www.kmutt.ac.th/en/',
-  KMITL: 'https://www.kmitl.ac.th',
-  KMUTNB: 'https://www.kmutnb.ac.th',
-  SUT: 'https://www.sut.ac.th',
-  MFU: 'https://en.mfu.ac.th',
-  NU: 'https://www.nu.ac.th',
-  BUU: 'https://www.buu.ac.th',
+  KMITL: 'https://www.kmitl.ac.th/',
+  KMUTNB: 'https://www.kmutnb.ac.th/',
+  SUT: 'https://www.sut.ac.th/',
+  MFU: 'https://en.mfu.ac.th/',
+  NU: 'https://www.nu.ac.th/',
+  BUU: 'https://www.buu.ac.th/',
   WU: 'https://www.wu.ac.th/en',
-  SWU: 'https://www.swu.ac.th',
-  SU: 'https://www.su.ac.th',
-  UBU: 'https://www.ubu.ac.th',
-  MSU: 'https://www.msu.ac.th',
-  UP: 'https://www.up.ac.th',
-  MJU: 'https://www.mju.ac.th',
-  TSU: 'https://www.tsu.ac.th',
-  STOU: 'https://www.stou.ac.th',
-  SDU: 'https://www.dusit.ac.th',
-  SSRU: 'https://ssru.ac.th',
-  PGVIM: 'https://www.pgvim.ac.th',
-  HCU: 'https://www.hcu.ac.th',
-  KBU: 'https://www.kbu.ac.th',
-  BU: 'https://www.bu.ac.th',
-  CDTI: 'https://www.cdti.ac.th',
-  PSRU: 'https://www.psru.ac.th',
-  PNU: 'https://www.pnu.ac.th',
-  NMU: 'https://www.nmu.ac.th',
-  RSU: 'https://www.rsu.ac.th',
-  DPU: 'https://www.dpu.ac.th',
-  'SU-SIAM': 'https://siam.edu'
+  SWU: 'https://www.swu.ac.th/',
+  SU: 'https://www.su.ac.th/',
+  UBU: 'https://www.ubu.ac.th/',
+  MSU: 'https://www.msu.ac.th/',
+  UP: 'https://www.up.ac.th/',
+  MJU: 'https://www.mju.ac.th/',
+  TSU: 'https://www.tsu.ac.th/',
+  STOU: 'https://www.stou.ac.th/',
+  SDU: 'https://www.dusit.ac.th/',
+  SSRU: 'https://ssru.ac.th/',
+  PGVIM: 'https://www.pgvim.ac.th/',
+  HCU: 'https://www.hcu.ac.th/',
+  KBU: 'https://www.kbu.ac.th/',
+  BU: 'https://www.bu.ac.th/',
+  CDTI: 'https://www.cdti.ac.th/',
+  PSRU: 'https://www.psru.ac.th/',
+  PNU: 'https://www.pnu.ac.th/',
+  NMU: 'https://www.nmu.ac.th/',
+  RSU: 'https://www.rsu.ac.th/',
+  DPU: 'https://www.dpu.ac.th/',
+  'SU-SIAM': 'https://siam.edu/'
 };
 
 // Direct high-res official crest overrides for universities whose web server blocks favicons
@@ -1127,7 +1130,7 @@ function showToast(msg) {
    Module C (Personal Calendar + Gap 1 + .ics), Module D (Admin + Gap 2 & 5)
    ========================================================================== */
 const V2State = {
-  currentRole: localStorage.getItem('cupt_active_role') || 'student', // 'guest' | 'student' | 'uni_admin' | 'cupt_admin'
+  currentRole: (window.AUTH_USER && window.AUTH_USER.role) ? window.AUTH_USER.role : 'guest', // Real Laravel Auth::user()->role
   calYear: 2026,
   calMonth: 7, // 0-indexed: 7 = August 2026
   rolesMap: {
@@ -1158,14 +1161,7 @@ const V2State = {
 };
 
 window.openLoginModal = function() {
-  closeAllModals();
-  const statusEl = document.getElementById('loginCurrentStatusText');
-  if (statusEl) {
-    statusEl.textContent = V2State.currentRole === 'guest'
-      ? 'Currently browsing as Guest (Please sign in)'
-      : `Currently signed in as: ${V2State.rolesMap[V2State.currentRole].label}`;
-  }
-  document.getElementById('loginModal')?.classList.add('open');
+  window.location.href = window.LOGIN_URL || 'login';
 };
 
 window.loginAsRole = function(roleId) {
@@ -1190,7 +1186,7 @@ window.logoutUser = function() {
 
 window.handleSidebarAuthClick = function() {
   if (V2State.currentRole === 'guest') {
-    openLoginModal();
+    window.location.href = 'login';
   } else {
     logoutUser();
   }
@@ -1212,8 +1208,25 @@ function applyV1RolePermissions() {
   const adminNav = document.querySelector('.sidebar-item[data-nav="admin"]');
   if (adminNav && adminNav.parentElement) adminNav.parentElement.style.display = isAdmin ? '' : 'none';
 
+  const appNav = document.querySelector('.sidebar-item[data-nav="applicants"]');
+  if (appNav && appNav.parentElement) appNav.parentElement.style.display = isAdmin ? '' : 'none';
+
   const quickAddBtn = document.getElementById('btnQuickAddProgram');
   if (quickAddBtn) quickAddBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+
+  const quickAppBtn = document.getElementById('btnQuickApplicants');
+  if (quickAppBtn) quickAppBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+
+  const quickCalBtn = document.getElementById('btnQuickCalendar');
+  if (quickCalBtn) {
+    quickCalBtn.style.display = roleId !== 'guest' ? 'inline-flex' : 'none';
+    if (roleId === 'cupt_admin') quickCalBtn.textContent = AppState.lang === 'th' ? 'ปฏิทินรวม ทปอ.' : 'All Calendar (CUPT)';
+    else if (roleId === 'uni_admin') quickCalBtn.textContent = AppState.lang === 'th' ? 'ปฏิทินมหาวิทยาลัย (CMU)' : 'University Calendar (CMU)';
+    else quickCalBtn.textContent = AppState.lang === 'th' ? 'ปฏิทินส่วนตัว' : 'My Calendar';
+  }
+
+  const quickKycBtn = document.getElementById('btnQuickKyc');
+  if (quickKycBtn) quickKycBtn.style.display = isStudent ? 'inline-flex' : 'none';
 
   const kycNav = document.querySelector('.sidebar-item[data-nav="kyc"]');
   if (kycNav && kycNav.parentElement) kycNav.parentElement.style.display = isStudent ? '' : 'none';
@@ -1387,21 +1400,31 @@ window.openProgramApplicantsManager = function(progId) {
   modal.classList.add('open');
 };
 
-// Universal Confirmation Popup Helper (Add / Delete / Confirm)
+// Minimalist Centered Confirmation Popup Helper (Matching Reference Design)
 let _confirmCallback = null;
-window.showConfirmPopup = function({ title, message, confirmText, isDanger, onConfirm }) {
+window.showConfirmPopup = function({ title, message, confirmText, isDanger, type, onConfirm }) {
   const modal = document.getElementById('confirmActionModal');
+  const iconEl = document.getElementById('confirmPopupIcon');
   const titleEl = document.getElementById('confirmModalTitle');
   const msgEl = document.getElementById('confirmModalMessage');
   const okBtn = document.getElementById('confirmModalOkBtn');
+  const cancelBtn = document.getElementById('confirmModalCancelBtn');
   if (!modal || !titleEl || !msgEl || !okBtn) {
     if (confirm(message)) onConfirm();
     return;
   }
-  titleEl.textContent = title || (AppState.lang === 'th' ? 'ยืนยันการทำรายการ' : 'Confirm Action');
+
+  const mode = type || (isDanger ? 'warning' : 'info');
+  if (iconEl) {
+    iconEl.className = `minimal-popup-halo ${mode}`;
+    iconEl.textContent = mode === 'success' ? '✓' : mode === 'danger' ? '⚠' : mode === 'info' ? 'i' : '!';
+  }
+
+  titleEl.textContent = title || (isDanger ? 'Are you Sure?' : 'Confirm Action');
   msgEl.textContent = message;
-  okBtn.textContent = confirmText || (AppState.lang === 'th' ? 'ยืนยัน' : 'Confirm');
-  okBtn.style.background = isDanger ? '#e11d48' : 'var(--primary)';
+  okBtn.textContent = confirmText || (isDanger ? 'Yes, Delete' : 'Confirm');
+  if (cancelBtn) cancelBtn.style.display = mode === 'success' ? 'none' : '';
+
   _confirmCallback = onConfirm;
   okBtn.onclick = () => {
     const cb = _confirmCallback;
@@ -1608,13 +1631,34 @@ const REGION_LATLNG = {
 };
 
 function initRealThailandLeafletMap() {
+  // 1. Initialize Hero Full-Bleed Interactive Thailand Map (Skewings-style Hero)
+  const heroEl = document.getElementById('heroThailandLeafletMap');
+  if (heroEl && typeof L !== 'undefined' && !window.heroLeafletMap) {
+    window.heroLeafletMap = L.map('heroThailandLeafletMap', {
+      center: [13.2, 99.2], // Shifted slightly left so Thailand sits cleanly on the right side of the Hero!
+      zoom: 6,
+      scrollWheelZoom: false,
+      zoomControl: false,
+      attributionControl: false
+    });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(window.heroLeafletMap);
+    populateThailandPins(window.heroLeafletMap, true);
+    // Plot flagship Multi-Destination Polyline Route (CMU -> CU -> PSU)
+    L.polyline([[18.79, 98.98], [13.75, 100.50], [7.01, 100.47]], {
+      color: '#6254f6',
+      weight: 3,
+      dashArray: '6, 6'
+    }).addTo(window.heroLeafletMap);
+  }
+
+  // 2. Initialize Right Sidebar Regional Map
   const el = document.getElementById('thailandLeafletMap');
   if (!el || typeof L === 'undefined' || thaiLeafletMap) return;
 
   thaiLeafletMap = L.map('thailandLeafletMap', {
     center: [13.1, 100.8],
     zoom: 5,
-    scrollWheelZoom: false,
+    scrollWheelZoom: true,
     attributionControl: false
   });
 
@@ -1623,6 +1667,26 @@ function initRealThailandLeafletMap() {
     attribution: '&copy; OpenStreetMap'
   }).addTo(thaiLeafletMap);
 
+  populateThailandPins(thaiLeafletMap, false);
+
+  // Hook region buttons to fly Hero Map to selected region
+  document.querySelectorAll('.region-chip-btn[data-region]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const reg = btn.dataset.region;
+      const target = REGION_LATLNG[reg];
+      const mapRef = window.heroLeafletMap || thaiLeafletMap;
+      if (mapRef && target) {
+        if (AppState.activeRegion === 'all') {
+          mapRef.flyTo([13.2, 99.2], 6, { duration: 0.7 });
+        } else {
+          mapRef.flyTo([target[0], target[1]], target[2], { duration: 0.7 });
+        }
+      }
+    });
+  });
+}
+
+function populateThailandPins(mapInstance, isLarge) {
   const unis = AppState.universities || [];
   unis.forEach((u, i) => {
     const fallback = REGION_LATLNG[u.region] || [13.75, 100.50];
@@ -1631,40 +1695,63 @@ function initRealThailandLeafletMap() {
     const progCount = (AppState.programs || []).filter(p => p.university_id === u.id).length;
 
     const marker = L.circleMarker([lat, lng], {
-      radius: progCount > 0 ? 6 : 4,
+      radius: isLarge ? (progCount > 0 ? 9 : 6) : (progCount > 0 ? 7 : 5),
       fillColor: u.color || '#6254f6',
       color: '#ffffff',
-      weight: 1.5,
-      fillOpacity: 0.9
-    }).addTo(thaiLeafletMap);
+      weight: 2,
+      fillOpacity: 0.92
+    }).addTo(mapInstance);
 
+    marker.bindTooltip(`${u.abbr} (${progCount})`, { direction: 'top', offset: [0, -4] });
     marker.bindPopup(`
-      <div style="font-family:inherit; min-width:140px;">
-        <strong style="color:#1e2538;">${u.abbr}</strong><br/>
+      <div style="font-family:inherit; min-width:170px;">
+        <strong style="color:#1e2538; font-size:13px;">${u.abbr}</strong><br/>
         <span style="font-size:11px; color:#475569;">${u.name_en}</span><br/>
         <span style="font-size:11px; color:#6254f6; font-weight:700;">${progCount} programs • ${u.region}</span>
+        <div style="margin-top:8px;">
+          <button onclick="selectUniversityFromMap('${u.abbr}')" style="width:100%; padding:5px 8px; border:none; border-radius:6px; background:#6254f6; color:#fff; font-size:11px; font-weight:700; cursor:pointer;">Filter Programs</button>
+        </div>
       </div>
     `);
-    marker.on('click', () => {
-      if (typeof filterByRegion === 'function') filterByRegion(u.region);
-    });
-  });
-
-  // Hook region buttons to fly map to selected region
-  document.querySelectorAll('.region-chip-btn[data-region]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const reg = btn.dataset.region;
-      const target = REGION_LATLNG[reg];
-      if (thaiLeafletMap && target) {
-        if (AppState.activeRegion === 'all') {
-          thaiLeafletMap.flyTo([13.1, 100.8], 5, { duration: 0.7 });
-        } else {
-          thaiLeafletMap.flyTo([target[0], target[1]], target[2], { duration: 0.7 });
-        }
-      }
-    });
   });
 }
+
+window.selectUniversityFromMap = function(abbr) {
+  AppState.filterUni = abbr;
+  const sel = document.getElementById('filterProgUni');
+  if (sel) sel.value = abbr;
+  renderPrograms();
+  closeAllModals();
+  showToast(`Filtered programs for ${abbr}`);
+  document.getElementById('programsExplorerHeading')?.scrollIntoView({ behavior: 'smooth' });
+};
+
+let fullThailandMap = null;
+window.openFullMapModal = function() {
+  closeAllModals();
+  const modal = document.getElementById('fullMapModal');
+  if (!modal) return;
+  modal.classList.add('open');
+
+  setTimeout(() => {
+    const el = document.getElementById('fullThailandLeafletMap');
+    if (!el || typeof L === 'undefined') return;
+    if (!fullThailandMap) {
+      fullThailandMap = L.map('fullThailandLeafletMap', {
+        center: [13.1, 100.8],
+        zoom: 6,
+        scrollWheelZoom: true
+      });
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(fullThailandMap);
+      populateThailandPins(fullThailandMap, true);
+    } else {
+      fullThailandMap.invalidateSize();
+    }
+  }, 150);
+};
 
 // Module C: Personal Calendar + Gap 1 Auto-Conflict Check
 window.applyProgramToCalendar = function(progId) {
@@ -1724,6 +1811,34 @@ window.applyProgramToCalendar = function(progId) {
   });
 };
 
+let gcalViewMode = 'schedule'; // 'day' | 'week' | 'month' | 'year' | 'schedule'
+let gcalSelectedDay = 1;
+
+window.setGcalView = function(mode) {
+  gcalViewMode = mode;
+  openCalendarModal();
+};
+
+window.gcalStepPeriod = function(delta) {
+  if (gcalViewMode === 'year') {
+    V2State.calYear += delta;
+  } else if (gcalViewMode === 'day') {
+    gcalSelectedDay = Math.max(1, Math.min(28, gcalSelectedDay + delta));
+  } else if (gcalViewMode === 'week') {
+    gcalSelectedDay = Math.max(1, Math.min(22, gcalSelectedDay + delta * 7));
+  } else {
+    changeSidebarCalMonth(delta);
+  }
+  openCalendarModal();
+};
+
+window.gcalGoToday = function() {
+  V2State.calYear = 2026;
+  V2State.calMonth = 7; // Aug 2026
+  gcalSelectedDay = 1;
+  openCalendarModal();
+};
+
 window.openCalendarModal = function() {
   closeAllModals();
   const modal = document.getElementById('calendarModal');
@@ -1731,63 +1846,182 @@ window.openCalendarModal = function() {
   if (!modal || !body) return;
 
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const shortMonths = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const shortDays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
   const y = V2State.calYear;
   const m = V2State.calMonth;
-  const firstDay = new Date(y, m, 1).getDay();
-  const daysInMonth = new Date(y, m + 1, 0).getDate();
   const pad = n => String(n).padStart(2, '0');
   const ym = `${y}-${pad(m + 1)}`;
 
-  let cellsHtml = '';
-  for (let i = 0; i < firstDay; i++) {
-    cellsHtml += `<div class="full-cal-cell empty"></div>`;
-  }
-  for (let d = 1; d <= daysInMonth; d++) {
-    const dateStr = `${ym}-${pad(d)}`;
-    const dayEvents = V2State.applications.filter(a => dateStr >= a.start && dateStr <= a.end);
-    const evHtml = dayEvents.map(ev => {
-      const cls = ev.status === 'Confirmed' ? 'confirmed' : ev.status === 'Cancelled' ? 'cancelled' : 'applied';
-      return `<div class="full-cal-event ${cls}" title="${ev.title} (${ev.status})">${ev.title}</div>`;
-    }).join('');
-    cellsHtml += `
-      <div class="full-cal-cell">
-        <span class="full-cal-num">${d}</span>
-        ${evHtml}
-      </div>
-    `;
+  // Build role-scoped calendar events
+  let calItems = [];
+  if (V2State.currentRole === 'student') {
+    calItems = [...V2State.applications];
+  } else if (V2State.currentRole === 'uni_admin') {
+    const cmuProgs = AppState.programs.filter(p => (p.university_abbr || '').toUpperCase().includes('CMU'));
+    calItems = cmuProgs.map((p, i) => {
+      const mStr = String(8 + (i % 4)).padStart(2, '0');
+      const d1 = String(2 + ((i * 4) % 18)).padStart(2, '0');
+      const d2 = String(Math.min(Number(d1) + 4, 28)).padStart(2, '0');
+      return { appId: p.id, title: `[${p.university_abbr}] ${p.title}`, start: `2026-${mStr}-${d1}`, end: `2026-${mStr}-${d2}`, status: 'Confirmed' };
+    });
+  } else if (V2State.currentRole === 'cupt_admin') {
+    calItems = AppState.programs.slice(0, 24).map((p, i) => {
+      const mStr = String(8 + (i % 4)).padStart(2, '0');
+      const d1 = String(1 + ((i * 3) % 18)).padStart(2, '0');
+      const d2 = String(Math.min(Number(d1) + 3, 28)).padStart(2, '0');
+      return { appId: p.id, title: `[${p.university_abbr}] ${p.title}`, start: `2026-${mStr}-${d1}`, end: `2026-${mStr}-${d2}`, status: 'Confirmed' };
+    });
   }
 
-  const listHtml = V2State.applications.length === 0
-    ? `<p style="text-align:center; color:var(--text-muted); padding:10px; font-size:0.84rem;">ยังไม่มีโปรแกรมที่สมัครไว้ในปฏิทิน</p>`
-    : V2State.applications.map(app => {
-        const cls = app.status === 'Confirmed' ? 'status-confirmed' : app.status === 'Cancelled' ? 'status-cancelled' : 'status-applied';
+  // Left Mini Calendar Picker
+  const firstDay = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  let miniCells = '';
+  for (let i = 0; i < firstDay; i++) miniCells += `<div class="mini-cal-day empty"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${ym}-${pad(d)}`;
+    const hasEv = calItems.some(a => ds >= a.start && ds <= a.end);
+    miniCells += `<div class="mini-cal-day ${d === gcalSelectedDay ? 'confirmed' : hasEv ? 'applied' : ''}" onclick="gcalSelectedDay=${d}; openCalendarModal();">${d}</div>`;
+  }
+
+  // Main View Content
+  let mainHtml = '';
+  let periodTitle = `${months[m]} ${y}`;
+
+  if (gcalViewMode === 'schedule') {
+    periodTitle = `${months[m]} ${y} (Schedule)`;
+    const monthItems = calItems.filter(a => a.start.startsWith(ym) || a.end.startsWith(ym));
+    if (monthItems.length === 0) {
+      mainHtml = `<div style="padding:36px; text-align:center; color:#64748b; background:#f8fafc; border-radius:14px;">No mobility events scheduled in ${months[m]} ${y}. Try switching month or Year view.</div>`;
+    } else {
+      mainHtml = monthItems.map(ev => {
+        const dt = new Date(ev.start);
+        const dayNum = dt.getDate();
+        const dow = shortDays[dt.getDay()];
+        const cls = ev.status === 'Confirmed' ? 'confirmed' : 'applied';
+        const dotColor = ev.status === 'Confirmed' ? '#16a34a' : '#7c3aed';
         return `
-          <div class="v2-cal-card ${cls}" style="padding:12px 14px; margin-bottom:8px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <div>
-                <span class="spec-chip ${app.status === 'Confirmed' ? 'credit' : ''}" style="margin-right:6px;">${app.status}</span>
-                <strong style="font-size:0.86rem; color:var(--text-dark);">${app.title}</strong>
-                <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">${app.start} to ${app.end}</div>
+          <div class="gcal-schedule-row">
+            <div class="gcal-date-col">
+              <span class="gcal-date-num">${dayNum}</span>
+              <span class="gcal-date-sub">${shortMonths[dt.getMonth()]}, ${dow}</span>
+            </div>
+            <div>
+              <div class="gcal-event-bar ${cls}">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                  <span class="gcal-event-dot" style="background:${dotColor};"></span>
+                  <span style="font-size:0.72rem; opacity:0.8; white-space:nowrap;">All day</span>
+                  <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ev.title}</span>
+                </div>
+                <span style="font-size:0.7rem; opacity:0.85; white-space:nowrap;">${ev.start} → ${ev.end}</span>
               </div>
-              <button class="btn-hero-compare" style="color:var(--text-dark); border-color:#cbd5e1; padding:4px 10px; font-size:0.72rem;" onclick="withdrawV1App('${app.appId}')">Withdraw</button>
             </div>
           </div>
         `;
       }).join('');
+    }
+  } else if (gcalViewMode === 'day') {
+    const ds = `${ym}-${pad(gcalSelectedDay)}`;
+    const dt = new Date(ds);
+    periodTitle = `${gcalSelectedDay} ${months[m]} ${y} (${shortDays[dt.getDay()]})`;
+    const dayEvs = calItems.filter(a => ds >= a.start && ds <= a.end);
+    mainHtml = dayEvs.length === 0
+      ? `<div style="padding:36px; text-align:center; color:#64748b; background:#f8fafc; border-radius:14px;">No events on ${periodTitle}. Click any highlighted date on the left calendar.</div>`
+      : dayEvs.map(ev => `
+          <div class="gcal-event-bar ${ev.status === 'Confirmed' ? 'confirmed' : 'applied'}" style="padding:14px 16px;">
+            <div><strong>${ev.title}</strong><div style="font-size:0.72rem; opacity:0.8;">All day • ${ev.start} to ${ev.end}</div></div>
+            <span class="spec-chip">${ev.status}</span>
+          </div>
+        `).join('');
+  } else if (gcalViewMode === 'week') {
+    const startD = gcalSelectedDay;
+    const endD = Math.min(daysInMonth, startD + 6);
+    periodTitle = `${months[m]} ${startD} – ${endD}, ${y}`;
+    let cols = '';
+    for (let d = startD; d <= endD; d++) {
+      const ds = `${ym}-${pad(d)}`;
+      const evs = calItems.filter(a => ds >= a.start && ds <= a.end);
+      cols += `
+        <div class="full-cal-cell" style="min-height:140px;">
+          <span class="full-cal-num">${d} ${shortMonths[m]}</span>
+          ${evs.map(e => `<div class="full-cal-event ${e.status === 'Confirmed' ? 'confirmed' : 'applied'}" title="${e.title}">${e.title}</div>`).join('')}
+        </div>
+      `;
+    }
+    mainHtml = `<div class="full-cal-grid">${cols}</div>`;
+  } else if (gcalViewMode === 'month') {
+    let cells = '';
+    for (let i = 0; i < firstDay; i++) cells += `<div class="full-cal-cell empty"></div>`;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = `${ym}-${pad(d)}`;
+      const evs = calItems.filter(a => ds >= a.start && ds <= a.end);
+      cells += `
+        <div class="full-cal-cell">
+          <span class="full-cal-num">${d}</span>
+          ${evs.slice(0, 3).map(e => `<div class="full-cal-event ${e.status === 'Confirmed' ? 'confirmed' : 'applied'}" title="${e.title}">${e.title}</div>`).join('')}
+        </div>
+      `;
+    }
+    mainHtml = `
+      <div class="full-cal-weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+      <div class="full-cal-grid">${cells}</div>
+    `;
+  } else if (gcalViewMode === 'year') {
+    periodTitle = `Year ${y}`;
+    mainHtml = `<div class="gcal-year-grid">` + months.map((mName, mi) => {
+      const mPrefix = `${y}-${pad(mi + 1)}`;
+      const count = calItems.filter(a => a.start.startsWith(mPrefix) || a.end.startsWith(mPrefix)).length;
+      return `
+        <div class="gcal-year-card" onclick="V2State.calMonth=${mi}; gcalViewMode='month'; openCalendarModal();">
+          <div style="font-size:0.84rem; font-weight:800; color:#0f172a; margin-bottom:6px;">${mName}</div>
+          <div style="font-size:0.74rem; font-weight:700; color:${count > 0 ? 'var(--primary)' : '#94a3b8'};">${count} programs</div>
+        </div>
+      `;
+    }).join('') + `</div>`;
+  }
 
   body.innerHTML = `
-    <div class="full-cal-header">
-      <button class="mini-cal-nav" onclick="changeSidebarCalMonth(-1); openCalendarModal();">‹</button>
-      <h4 style="font-size:1.05rem; font-weight:800; color:var(--text-dark);">${months[m]} ${y}</h4>
-      <button class="mini-cal-nav" onclick="changeSidebarCalMonth(1); openCalendarModal();">›</button>
-    </div>
-    <div class="full-cal-weekdays">
-      <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
-    </div>
-    <div class="full-cal-grid">${cellsHtml}</div>
-    <div style="border-top:1px solid var(--border-subtle); padding-top:12px;">
-      <div style="font-size:0.8rem; font-weight:800; color:var(--text-muted); margin-bottom:8px;">รายการโปรแกรมในปฏิทิน (${V2State.applications.length})</div>
-      ${listHtml}
+    <div class="gcal-shell">
+      <div class="gcal-left">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong style="font-size:0.8rem; color:#0f172a;">${months[m]} ${y}</strong>
+          <div style="display:flex; gap:4px;">
+            <button class="mini-cal-nav" onclick="changeSidebarCalMonth(-1); openCalendarModal();">‹</button>
+            <button class="mini-cal-nav" onclick="changeSidebarCalMonth(1); openCalendarModal();">›</button>
+          </div>
+        </div>
+        <div class="mini-cal-weekdays"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+        <div class="mini-cal-grid" style="margin-bottom:14px;">${miniCells}</div>
+
+        <div style="border-top:1px solid var(--border-subtle); padding-top:12px; font-size:0.76rem; font-weight:700; color:#334155; display:flex; flex-direction:column; gap:8px;">
+          <div style="font-size:0.72rem; color:#64748b; font-weight:800;">MY CALENDARS</div>
+          <label style="display:flex; align-items:center; gap:8px;"><span class="gcal-event-dot" style="background:#7c3aed;"></span> Applied (Pending)</label>
+          <label style="display:flex; align-items:center; gap:8px;"><span class="gcal-event-dot" style="background:#16a34a;"></span> Confirmed</label>
+          <label style="display:flex; align-items:center; gap:8px;"><span class="gcal-event-dot" style="background:#f59e0b;"></span> Transit Buffer</label>
+        </div>
+      </div>
+
+      <div>
+        <div class="gcal-toolbar">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button class="gcal-btn-pill" onclick="gcalGoToday()">Today</button>
+            <button class="mini-cal-nav" onclick="gcalStepPeriod(-1)">‹</button>
+            <button class="mini-cal-nav" onclick="gcalStepPeriod(1)">›</button>
+            <strong style="font-size:1rem; color:#0f172a; margin-left:4px;">${periodTitle}</strong>
+          </div>
+
+          <div class="gcal-view-pills">
+            <button class="gcal-view-btn ${gcalViewMode === 'day' ? 'active' : ''}" onclick="setGcalView('day')">Day</button>
+            <button class="gcal-view-btn ${gcalViewMode === 'week' ? 'active' : ''}" onclick="setGcalView('week')">Week</button>
+            <button class="gcal-view-btn ${gcalViewMode === 'month' ? 'active' : ''}" onclick="setGcalView('month')">Month</button>
+            <button class="gcal-view-btn ${gcalViewMode === 'year' ? 'active' : ''}" onclick="setGcalView('year')">Year</button>
+            <button class="gcal-view-btn ${gcalViewMode === 'schedule' ? 'active' : ''}" onclick="setGcalView('schedule')">Schedule</button>
+          </div>
+        </div>
+
+        <div>${mainHtml}</div>
+      </div>
     </div>
   `;
 
@@ -1857,6 +2091,34 @@ let dynamicBuilderLegs = [
   { abbr: 'PSU', start: '2026-10-05', end: '2026-10-07', activity: 'Cultural Immersion & Closing' }
 ];
 let activeRoutePolyline = null;
+
+let uploadedBuilderImgDataUrl = '';
+window.previewBuilderImage = function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    uploadedBuilderImgDataUrl = ev.target.result;
+    const img = document.getElementById('v1BuilderImgPreview');
+    const wrap = document.getElementById('v1BuilderImgPreviewWrap');
+    if (img && wrap) {
+      img.src = uploadedBuilderImgDataUrl;
+      wrap.style.display = 'block';
+    }
+  };
+  reader.readAsDataURL(file);
+};
+
+window.openApplicantsReviewModal = function() {
+  if (V2State.currentRole !== 'uni_admin' && V2State.currentRole !== 'cupt_admin') {
+    showToast('Access Denied: Please sign in as University Admin or CUPT Super Admin.');
+    openLoginModal();
+    return;
+  }
+  closeAllModals();
+  renderV1AdminQueue();
+  document.getElementById('applicantsReviewModal')?.classList.add('open');
+};
 
 window.openAdminModal = function() {
   if (V2State.currentRole !== 'uni_admin' && V2State.currentRole !== 'cupt_admin') {
@@ -1952,7 +2214,16 @@ window.submitNewMultiProgram = function(e) {
   }
   const title = document.getElementById('v1BuilderTitle').value.trim();
   const theme = document.getElementById('v1BuilderTheme')?.value || 'BCG & Sustainability';
+  const degree = document.getElementById('v1BuilderDegree')?.value || 'Undergraduate / Graduate';
+  const capacity = document.getElementById('v1BuilderCapacity')?.value || '30';
   const cost = document.getElementById('v1BuilderCost')?.value.trim() || 'USD 650';
+  const appOpen = document.getElementById('v1AppOpenDate')?.value || '';
+  const appClose = document.getElementById('v1AppCloseDate')?.value || '';
+  const progStart = document.getElementById('v1ProgStartDate')?.value || dynamicBuilderLegs[0].start;
+  const progEnd = document.getElementById('v1ProgEndDate')?.value || dynamicBuilderLegs[dynamicBuilderLegs.length - 1].end;
+  const creditTransfer = !!document.getElementById('v1BuilderCredit')?.checked;
+  const desc = document.getElementById('v1BuilderDesc')?.value.trim() || '';
+  const reqDocs = Array.from(document.querySelectorAll('.req-doc-cb:checked')).map(cb => cb.value);
 
   const abbrs = dynamicBuilderLegs.map(l => l.abbr);
   const leadUni = (AppState.universities || []).find(u => u.abbr === abbrs[0]) || { id: 'cmu', abbr: abbrs[0], name_en: abbrs[0], region: 'Northern', province: abbrs[0] };
@@ -1969,15 +2240,15 @@ window.submitNewMultiProgram = function(e) {
     university_th: `โครงการร่วม ${abbrs.join(' + ')}`,
     province: abbrs.join(' → '),
     region: leadUni.region,
-    degree_level: 'Undergraduate / Graduate',
-    credit_transfer: true,
-    duration_display: `${dynamicBuilderLegs.length} Universities (${dynamicBuilderLegs[0].start} - ${dynamicBuilderLegs[dynamicBuilderLegs.length - 1].end})`,
-    capacity_display: '30 Seats (Shared Quota)',
+    degree_level: degree,
+    credit_transfer: creditTransfer,
+    duration_display: `${progStart} to ${progEnd} (${dynamicBuilderLegs.length} Uni)`,
+    capacity_display: `${capacity} Seats`,
     cost_display: cost,
     confirm_status: 'Confirmed',
     still_open: 'Yes',
-    image: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80',
-    raw_info: `Multi-Destination Itinerary (${dynamicBuilderLegs.length} Universities):\n${itineraryText}`
+    image: uploadedBuilderImgDataUrl || 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80',
+    raw_info: `${desc ? desc + '\n\n' : ''}Application Period: ${appOpen} to ${appClose}\nProgram Period: ${progStart} to ${progEnd}\nRequired Documents: ${reqDocs.join(', ') || 'None'}\n\nItinerary (${dynamicBuilderLegs.length} Universities):\n${itineraryText}`
   };
 
   showConfirmPopup({

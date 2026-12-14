@@ -1,0 +1,352 @@
+[
+  {
+    "id": "cmu",
+    "name_en": "Chiang Mai University",
+    "name_th": "มหาวิทยาลัยเชียงใหม่",
+    "abbr": "CMU",
+    "region": "Northern",
+    "province": "Chiang Mai",
+    "website": "https://www.cmu.ac.th",
+    "color": "#6a1b9a"
+  },
+  {
+    "id": "mfu",
+    "name_en": "Mae Fah Luang University",
+    "name_th": "มหาวิทยาลัยแม่ฟ้าหลวง",
+    "abbr": "MFU",
+    "region": "Northern",
+    "province": "Chiang Rai",
+    "website": "https://www.mfu.ac.th",
+    "color": "#c2185b"
+  },
+  {
+    "id": "mju",
+    "name_en": "Maejo University",
+    "name_th": "มหาวิทยาลัยแม่โจ้",
+    "abbr": "MJU",
+    "region": "Northern",
+    "province": "Chiang Mai",
+    "website": "https://www.mju.ac.th",
+    "color": "#2e7d32"
+  },
+  {
+    "id": "nu",
+    "name_en": "Naresuan University",
+    "name_th": "มหาวิทยาลัยนเรศวร",
+    "abbr": "NU",
+    "region": "Northern",
+    "province": "Phitsanulok",
+    "website": "https://www.nu.ac.th",
+    "color": "#ef6c00"
+  },
+  {
+    "id": "up",
+    "name_en": "University of Phayao",
+    "name_th": "มหาวิทยาลัยพะเยา",
+    "abbr": "UP",
+    "region": "Northern",
+    "province": "Phayao",
+    "website": "https://www.up.ac.th",
+    "color": "#7b1fa2"
+  },
+  {
+    "id": "cu",
+    "name_en": "Chulalongkorn University",
+    "name_th": "จุฬาลงกรณ์มหาวิทยาลัย",
+    "abbr": "CU",
+    "region": "Central",
+    "province": "Bangkok",
+    "website": "https://www.chula.ac.th",
+    "color": "#e91e63"
+  },
+  {
+    "id": "mu",
+    "name_en": "Mahidol University",
+    "name_th": "มหาวิทยาลัยมหิดล",
+    "abbr": "MU",
+    "region": "Central",
+    "province": "Nakhon Pathom / Bangkok",
+    "website": "https://www.mahidol.ac.th",
+    "color": "#1565c0"
+  },
+  {
+    "id": "tu",
+    "name_en": "Thammasat University",
+    "name_th": "มหาวิทยาลัยธรรมศาสตร์",
+    "abbr": "TU",
+    "region": "Central",
+    "province": "Bangkok / Pathum Thani",
+    "website": "https://www.tu.ac.th",
+    "color": "#c62828"
+  },
+  {
+    "id": "ku",
+    "name_en": "Kasetsart University",
+    "name_th": "มหาวิทยาลัยเกษตรศาสตร์",
+    "abbr": "KU",
+    "region": "Central",
+    "province": "Bangkok",
+    "website": "https://www.ku.ac.th",
+    "color": "#2e7d32"
+  },
+  {
+    "id": "kmutt",
+    "name_en": "King Mongkut's University of Technology Thonburi",
+    "name_th": "มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าธนบุรี",
+    "abbr": "KMUTT",
+    "region": "Central",
+    "province": "Bangkok",
+    "website": "https://www.kmutt.ac.th",
+    "color": "#e65100"
+  },
+  {
+    "id": "kmitl",
+    "name_en": "King Mongkut's Institute of Technology Ladkrabang",
+    "name_th": "สถาบันเทคโนโลยีพระจอมเกล้าเจ้าคุณทหารลาดกระบัง",
+    "abbr": "KMITL",
+    "region": "Central",
+    "province": "Bangkok",
+    "website": "https://www.kmitl.ac.th",
+    "color": "#e65100"
+  },
+  {
+    "id": "kmutnb",
+    "name_en": "King Mongkut's University of Technology North Bangkok",
+    "name_th": "มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ",
+    "abbr": "KMUTNB",
+    "region": "Central",
+    "province": "Bangkok",
+    "website": "https://www.kmutnb.ac.th",
+    "color": "#d84315"
+  },
+  {
+    "id": "swu",
+    "name_en": "Srinakharinwirot University",
+    "name_th": "มหาวิทยาลัยศรีนครินทรวิโรฒ",
+    "abbr": "SWU",
+    "region": "Central",
+    "province": "Bangkok / Nakhon Nayok",
+    "website": "https://www.swu.ac.th",
+    "color": "#ad1457"
+  },
+  {
+    "id": "su",
+    "name_en": "Silpakorn University",
+    "name_th": "มหาวิทยาลัยศิลปากร",
+    "abbr": "SU",
+    "region": "Central",
+    "province": "Bangkok / Nakhon Pathom",
+    "website": "https://www.su.ac.th",
+    "color": "#00838f"
+  },
+  {
+    "id": "nida",
+    "name_en": "National Institute of Development Administration",
+    "name_th": "สถาบันบัณฑิตพัฒนบริหารศาสตร์",
+    "abbr": "NIDA",
+    "region": "Central",
+    "province": "Bangkok",
+    "website": "https://www.nida.ac.th",
+    "color": "#283593"
+  },
+  {
+    "id": "ait",
+    "name_en": "Asian Institute of Technology",
+    "name_th": "สถาบันเทคโนโลยีแห่งเอเชีย",
+    "abbr": "AIT",
+    "region": "Central",
+    "province": "Pathum Thani",
+    "website": "https://www.ait.ac.th",
+    "color": "#00695c"
+  },
+  {
+    "id": "rsu",
+    "name_en": "Rangsit University",
+    "name_th": "มหาวิทยาลัยรังสิต",
+    "abbr": "RSU",
+    "region": "Central",
+    "province": "Pathum Thani",
+    "website": "https://www.rsu.ac.th",
+    "color": "#0277bd"
+  },
+  {
+    "id": "bu",
+    "name_en": "Bangkok University",
+    "name_th": "มหาวิทยาลัยกรุงเทพ",
+    "abbr": "BU",
+    "region": "Central",
+    "province": "Pathum Thani",
+    "website": "https://www.bu.ac.th",
+    "color": "#bf360c"
+  },
+  {
+    "id": "kku",
+    "name_en": "Khon Kaen University",
+    "name_th": "มหาวิทยาลัยขอนแก่น",
+    "abbr": "KKU",
+    "region": "Northeastern",
+    "province": "Khon Kaen",
+    "website": "https://www.kku.ac.th",
+    "color": "#a04000"
+  },
+  {
+    "id": "sut",
+    "name_en": "Suranaree University of Technology",
+    "name_th": "มหาวิทยาลัยเทคโนโลยีสุรนารี",
+    "abbr": "SUT",
+    "region": "Northeastern",
+    "province": "Nakhon Ratchasima",
+    "website": "https://www.sut.ac.th",
+    "color": "#d84315"
+  },
+  {
+    "id": "ubu",
+    "name_en": "Ubon Ratchathani University",
+    "name_th": "มหาวิทยาลัยอุบลราชธานี",
+    "abbr": "UBU",
+    "region": "Northeastern",
+    "province": "Ubon Ratchathani",
+    "website": "https://www.ubu.ac.th",
+    "color": "#f9a825"
+  },
+  {
+    "id": "msu",
+    "name_en": "Mahasarakham University",
+    "name_th": "มหาวิทยาลัยมหาสารคาม",
+    "abbr": "MSU",
+    "region": "Northeastern",
+    "province": "Maha Sarakham",
+    "website": "https://www.msu.ac.th",
+    "color": "#fbc02d"
+  },
+  {
+    "id": "npu",
+    "name_en": "Nakhon Phanom University",
+    "name_th": "มหาวิทยาลัยนครพนม",
+    "abbr": "NPU",
+    "region": "Northeastern",
+    "province": "Nakhon Phanom",
+    "website": "https://www.npu.ac.th",
+    "color": "#1565c0"
+  },
+  {
+    "id": "buu",
+    "name_en": "Burapha University",
+    "name_th": "มหาวิทยาลัยบูรพา",
+    "abbr": "BUU",
+    "region": "Eastern",
+    "province": "Chonburi",
+    "website": "https://www.buu.ac.th",
+    "color": "#e65100"
+  },
+  {
+    "id": "rmutto",
+    "name_en": "RMUT Tawan-ok",
+    "name_th": "มหาวิทยาลัยเทคโนโลยีราชมงคลตะวันออก",
+    "abbr": "RMUTTO",
+    "region": "Eastern",
+    "province": "Chonburi",
+    "website": "https://www.rmutto.ac.th",
+    "color": "#00838f"
+  },
+  {
+    "id": "ku-src",
+    "name_en": "Kasetsart University Sriracha Campus",
+    "name_th": "มหาวิทยาลัยเกษตรศาสตร์ วิทยาเขตศรีราชา",
+    "abbr": "KU-SRC",
+    "region": "Eastern",
+    "province": "Chonburi",
+    "website": "https://www.src.ku.ac.th",
+    "color": "#1b5e20"
+  },
+  {
+    "id": "psu",
+    "name_en": "Prince of Songkla University",
+    "name_th": "มหาวิทยาลัยสงขลานครินทร์",
+    "abbr": "PSU",
+    "region": "Southern",
+    "province": "Songkhla / Phuket",
+    "website": "https://www.psu.ac.th",
+    "color": "#0277bd"
+  },
+  {
+    "id": "wu",
+    "name_en": "Walailak University",
+    "name_th": "มหาวิทยาลัยวลัยลักษณ์",
+    "abbr": "WU",
+    "region": "Southern",
+    "province": "Nakhon Si Thammarat",
+    "website": "https://www.wu.ac.th",
+    "color": "#c2185b"
+  },
+  {
+    "id": "tsu",
+    "name_en": "Thaksin University",
+    "name_th": "มหาวิทยาลัยทักษิณ",
+    "abbr": "TSU",
+    "region": "Southern",
+    "province": "Songkhla / Phatthalung",
+    "website": "https://www.tsu.ac.th",
+    "color": "#00695c"
+  },
+  {
+    "id": "pkru",
+    "name_en": "Phuket Rajabhat University",
+    "name_th": "มหาวิทยาลัยราชภัฏภูเก็ต",
+    "abbr": "PKRU",
+    "region": "Southern",
+    "province": "Phuket",
+    "website": "https://www.pkru.ac.th",
+    "color": "#e65100"
+  },
+  {
+    "id": "pnu",
+    "name_en": "Princess of Naradhiwas University",
+    "name_th": "มหาวิทยาลัยนราธิวาสราชนครินทร์",
+    "abbr": "PNU",
+    "region": "Southern",
+    "province": "Narathiwat",
+    "website": "https://www.pnu.ac.th",
+    "color": "#0288d1"
+  },
+  {
+    "id": "su-phet",
+    "name_en": "Silpakorn University (Phetchaburi IT Campus)",
+    "name_th": "มหาวิทยาลัยศิลปากร วิทยาเขตสารสนเทศเพชรบุรี",
+    "abbr": "SU-IT",
+    "region": "Western",
+    "province": "Phetchaburi",
+    "website": "https://www.su.ac.th",
+    "color": "#00838f"
+  },
+  {
+    "id": "rus",
+    "name_en": "RMUT Suvarnabhumi",
+    "name_th": "มหาวิทยาลัยเทคโนโลยีราชมงคลสุวรรณภูมิ",
+    "abbr": "RUS",
+    "region": "Western",
+    "province": "Ayutthaya",
+    "website": "https://www.rmutsb.ac.th",
+    "color": "#d84315"
+  },
+  {
+    "id": "pim",
+    "name_en": "Panyapiwat Institute of Management",
+    "name_th": "สถาบันการจัดการปัญญาภิวัฒน์",
+    "abbr": "PIM",
+    "region": "Central",
+    "province": "Nonthaburi",
+    "website": "https://www.pim.ac.th",
+    "color": "#0277bd"
+  },
+  {
+    "id": "au",
+    "name_en": "Assumption University of Thailand",
+    "name_th": "มหาวิทยาลัยอัสสัมชัญ",
+    "abbr": "AU",
+    "region": "Central",
+    "province": "Samut Prakan / Bangkok",
+    "website": "https://www.au.edu",
+    "color": "#c62828"
+  }
+]
