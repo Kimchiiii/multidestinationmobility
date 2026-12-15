@@ -43,29 +43,64 @@ class MobilityController extends Controller
     }
 
     /**
-     * Real Laravel Student Registration (Name, Passport No., Email, Password + Confirmed).
+     * Real Laravel User Registration (Name, Email, Password + Confirmed; no Passport required).
      */
     public function register(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'passport_no' => ['required', 'string', 'max:64'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
         ]);
 
         $user = User::create([
             'name' => $validated['name'],
-            'passport_no' => $validated['passport_no'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'role' => 'student',
+            'university_abbr' => null,
+            'passport_no' => null,
         ]);
 
         Auth::login($user);
         $request->session()->regenerate();
 
         return redirect()->route('mobility.index');
+    }
+
+    /**
+     * CUPT Super Admin: Role & University Assignment Page.
+     */
+    public function roleSettings(): View
+    {
+        abort_unless(Auth::check() && Auth::user()->role === 'cupt_admin', 403, 'CUPT Super Admin access only.');
+
+        $users = User::orderByDesc('created_at')->get();
+        $uniPath = public_path('data/cupt_universities.json');
+        $universities = file_exists($uniPath) ? json_decode(file_get_contents($uniPath), true) : [];
+
+        return view('admin_roles', compact('users', 'universities'));
+    }
+
+    /**
+     * CUPT Super Admin: Update a user's role & assigned university.
+     */
+    public function updateUserRole(Request $request, int $id): RedirectResponse
+    {
+        abort_unless(Auth::check() && Auth::user()->role === 'cupt_admin', 403, 'CUPT Super Admin access only.');
+
+        $validated = $request->validate([
+            'role' => ['required', 'in:student,uni_admin,cupt_admin'],
+            'university_abbr' => ['nullable', 'string', 'max:32'],
+        ]);
+
+        $user = User::findOrFail($id);
+        $user->update([
+            'role' => $validated['role'],
+            'university_abbr' => $validated['university_abbr'] ?: null,
+        ]);
+
+        return back()->with('status', "Updated {$user->name} ({$user->email}) to {$validated['role']}" . ($validated['university_abbr'] ? " • {$validated['university_abbr']}" : '') . '.');
     }
 
     /**

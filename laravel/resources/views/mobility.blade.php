@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}?v=20261214e">
+  <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}?v=20261215">
 </head>
 <body>
 
@@ -47,6 +47,9 @@
         </div>
 
         @auth
+          @if (Auth::user()->role === 'cupt_admin')
+            <a href="{{ route('admin.roles') }}" style="text-decoration:none; border: 1px solid var(--primary); background: var(--primary-bg); color: var(--primary); padding: 7px 14px; border-radius: 9999px; font-size: 0.78rem; font-weight: 800; white-space: nowrap;">Role Settings</a>
+          @endif
           <div class="user-profile-pill" id="rbacProfilePill" title="{{ Auth::user()->email }}">
             <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80" alt="User" class="user-avatar-img" id="rbacAvatarImg" />
             <span class="user-name-text" id="rbacRoleLabel">{{ Auth::user()->name }}</span>
@@ -673,7 +676,7 @@
 <!-- Leaflet Real Map Plugin & Core Script Bundle -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="{{ asset('assets/js/data-fallback.js') }}"></script>
-<script src="{{ asset('assets/js/app.js') }}?v=20261214prod"></script>
+<script src="{{ asset('assets/js/app.js') }}?v=20261215c"></script>
 
 </body>
 </html>

@@ -431,10 +431,11 @@ function renderPrograms() {
   if (!container) return;
 
   const filtered = AppState.programs.filter(prog => {
-    // Role-based Program Visibility: University Admin sees own university (Host / Co-Host)
+    // Role-based Program Visibility: University Admin sees own assigned university (Host / Co-Host)
     if (V2State && V2State.currentRole === 'uni_admin') {
+      const myUni = ((window.AUTH_USER && window.AUTH_USER.university_abbr) || 'CMU').toUpperCase();
       const abbr = (prog.university_abbr || '').toUpperCase();
-      if (!abbr.includes('CMU')) return false;
+      if (!abbr.includes(myUni)) return false;
     }
 
     // Search Query
@@ -752,7 +753,21 @@ window.openProgramDetailsModal = function(progId) {
   const content = document.getElementById('programDetailsBody');
   if (!modal || !content) return;
 
-  const uni = AppState.universities.find(u => u.id === prog.university_id) || { abbr: prog.university_abbr, name_en: prog.university_en, name_th: prog.university_th, province: prog.province, website: "https://www.mhesi.go.th" };
+  const abbrList = (prog.university_abbr || 'CU').split('+').map(s => s.trim().toUpperCase()).filter(Boolean);
+  const hostCardsHtml = abbrList.map((abbr, idx) => {
+    const uObj = AppState.universities.find(u => (u.abbr || '').toUpperCase() === abbr) || { abbr, name_en: prog.university_en || abbr, name_th: prog.university_th || '', province: prog.province, color: '#6254f6' };
+    const uUrl = (typeof UNI_OFFICIAL_URLS !== 'undefined' && UNI_OFFICIAL_URLS[abbr]) || uObj.website || 'https://www.cupt.net';
+    const roleTag = idx === 0 ? 'Lead Host' : 'Co-Host';
+    return `
+      <a href="${uUrl}" target="_blank" rel="noopener noreferrer" class="uni-network-pill" style="text-decoration:none;">
+        <div class="uni-logo-dot" style="background-color: ${uObj.color || '#6254f6'};">${abbr}</div>
+        <div>
+          <div style="font-size: 0.84rem; font-weight: 800; color: var(--text-dark);">${uObj.name_en} <span style="color:var(--primary); font-size:0.72rem;">↗</span></div>
+          <div style="font-size: 0.72rem; color: var(--text-muted);">${roleTag} • ${uObj.province || prog.province}</div>
+        </div>
+      </a>
+    `;
+  }).join('');
 
   content.innerHTML = `
     <div style="display: flex; flex-direction: column; gap: 20px;">
@@ -774,16 +789,10 @@ ${prog.raw_info}
         </div>
 
         <h4 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 10px;">
-          ${AppState.lang === 'th' ? 'สถาบันเจ้าภาพ' : 'Host Thai University'}
+          ${AppState.lang === 'th' ? 'สถาบันเจ้าภาพ (คลิกเพื่อไปยังเว็บไซต์มหาวิทยาลัย)' : 'Host & Co-Host Thai Universities (Click to Visit)'}
         </h4>
         <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px;">
-          <a href="${uni.website || '#'}" target="_blank" class="uni-network-pill">
-            <div class="uni-logo-dot" style="background-color: ${uni.color || '#6254f6'};">${prog.university_abbr}</div>
-            <div>
-              <div style="font-size: 0.84rem; font-weight: 800;">${uni.name_en}</div>
-              <div style="font-size: 0.72rem; color: var(--text-muted);">${uni.name_th} • ${prog.province}</div>
-            </div>
-          </a>
+          ${hostCardsHtml}
         </div>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; background: #ffffff; padding: 16px; border-radius: 14px; border: 1px solid var(--border-subtle);">
@@ -810,7 +819,7 @@ ${prog.raw_info}
         <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 14px; margin-bottom: 20px;">
           <div style="font-size: 0.72rem; font-weight: 800; color: #1e40af; text-transform: uppercase;">[SMART LOCATION LOGISTICS]</div>
           <div style="font-size: 0.86rem; color: #1e3a8a; margin-top: 4px;">
-            Destination Campus: <strong>${uni.name_en} (${prog.province})</strong>. Domestic multi-city flights or SRT railway connection available.
+            Destination Campus: <strong>${prog.university_en || prog.university_abbr} (${prog.province})</strong>. Domestic multi-city flights or SRT railway connection available.
           </div>
         </div>
 
@@ -821,9 +830,6 @@ ${prog.raw_info}
           <button class="btn-join-pill" style="background: #10b981;" onclick="applyProgramToCalendar('${prog.id}')">
             📅 ${AppState.lang === 'th' ? 'สมัครลงปฏิทินส่วนตัว' : 'Apply to Calendar'}
           </button>
-          <a href="${uni.website || '#'}" target="_blank" class="btn-join-pill" style="background: var(--primary);">
-            🚀 ${t('btn_direct_apply')}
-          </a>
         </div>
       </div>
     </div>
@@ -1322,12 +1328,13 @@ function renderCuptDashboard() {
   }).join('');
 }
 
-// Scoped CRUD Permission Helper (Uni Admin = CMU only, CUPT Super Admin = All 35)
+// Scoped CRUD Permission Helper (Uni Admin = own assigned university, CUPT Super Admin = All 35)
 function canManageProgram(prog) {
   if (!V2State) return false;
   if (V2State.currentRole === 'cupt_admin') return true;
   if (V2State.currentRole === 'uni_admin') {
-    return (prog.university_abbr || '').toUpperCase().includes('CMU');
+    const myUni = ((window.AUTH_USER && window.AUTH_USER.university_abbr) || 'CMU').toUpperCase();
+    return (prog.university_abbr || '').toUpperCase().includes(myUni);
   }
   return false;
 }
@@ -1459,22 +1466,115 @@ window.adminUpdateApplicantStatus = function(appId, newStatus, progId) {
   });
 };
 
+// Apply any saved custom cover images from localStorage on load
+function applySavedCustomCovers() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('cupt_custom_covers') || '{}');
+    AppState.programs.forEach(p => {
+      if (saved[p.id]) p.image = saved[p.id];
+    });
+  } catch (e) {}
+}
+
+let _editingCoverDataUrl = '';
+window.handleEditCoverUpload = function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    _editingCoverDataUrl = ev.target.result;
+    const prev = document.getElementById('editCoverPreviewImg');
+    if (prev) prev.src = _editingCoverDataUrl;
+  };
+  reader.readAsDataURL(file);
+};
+
 window.editProgramScoped = function(progId) {
   const prog = AppState.programs.find(p => p.id === progId);
   if (!prog || !canManageProgram(prog)) {
     showToast('ไม่มีสิทธิ์แก้ไขโปรแกรมของมหาวิทยาลัยอื่น');
     return;
   }
-  const newTitle = prompt('แก้ไขชื่อโปรแกรม (Edit Program Title):', prog.title);
-  if (newTitle === null || !newTitle.trim()) return;
-  const newCost = prompt('แก้ไขค่าธรรมเนียม (Edit Program Fee):', prog.cost_display);
-  if (newCost !== null && newCost.trim()) prog.cost_display = newCost.trim();
-  const newDur = prompt('แก้ไขระยะเวลา (Edit Duration):', prog.duration_display);
-  if (newDur !== null && newDur.trim()) prog.duration_display = newDur.trim();
 
-  prog.title = newTitle.trim();
-  renderPrograms();
-  showToast(`บันทึกการแก้ไข "${prog.title}" เรียบร้อยแล้ว`);
+  _editingCoverDataUrl = prog.image;
+  const modal = document.getElementById('programDetailsModal');
+  const body = document.getElementById('programDetailsBody');
+  if (!modal || !body) return;
+
+  body.innerHTML = `
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <h3 style="font-size:1.08rem; font-weight:800; color:var(--text-dark);">Edit Program & Cover Image</h3>
+
+      <div style="position:relative; height:170px; border-radius:14px; overflow:hidden; border:1px solid var(--border-subtle); background:#f1f5f9;">
+        <img id="editCoverPreviewImg" src="${prog.image}" style="width:100%; height:100%; object-fit:cover;" />
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div>
+          <label style="display:block; font-size:0.74rem; font-weight:800; color:var(--text-muted); margin-bottom:4px;">Upload New Cover Image</label>
+          <input type="file" accept="image/*" class="filter-control" style="padding:5px 8px;" onchange="handleEditCoverUpload(event)" />
+        </div>
+        <div>
+          <label style="display:block; font-size:0.74rem; font-weight:800; color:var(--text-muted); margin-bottom:4px;">Or Paste Image URL</label>
+          <input type="url" id="editCoverUrlInput" class="filter-control" placeholder="https://..." value="${prog.image.startsWith('http') ? prog.image : ''}" oninput="if(this.value){ _editingCoverDataUrl=this.value; document.getElementById('editCoverPreviewImg').src=this.value; }" />
+        </div>
+      </div>
+
+      <div>
+        <label style="display:block; font-size:0.74rem; font-weight:800; color:var(--text-muted); margin-bottom:4px;">Program Title</label>
+        <input type="text" id="editProgTitleInput" class="filter-control" value="${prog.title.replace(/"/g, '&quot;')}" />
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div>
+          <label style="display:block; font-size:0.74rem; font-weight:800; color:var(--text-muted); margin-bottom:4px;">Program Fee</label>
+          <input type="text" id="editProgCostInput" class="filter-control" value="${(prog.cost_display || '').replace(/"/g, '&quot;')}" />
+        </div>
+        <div>
+          <label style="display:block; font-size:0.74rem; font-weight:800; color:var(--text-muted); margin-bottom:4px;">Duration</label>
+          <input type="text" id="editProgDurInput" class="filter-control" value="${(prog.duration_display || '').replace(/"/g, '&quot;')}" />
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; padding-top:8px;">
+        <button type="button" class="btn-hero-compare" style="color:var(--text-dark); border-color:#cbd5e1;" onclick="closeAllModals()">Cancel</button>
+        <button type="button" class="btn-join-pill" style="background:#000000;" onclick="saveEditedProgram('${prog.id}')">Save Changes</button>
+      </div>
+    </div>
+  `;
+
+  modal.classList.add('open');
+};
+
+window.saveEditedProgram = function(progId) {
+  const prog = AppState.programs.find(p => p.id === progId);
+  if (!prog) return;
+  const newTitle = document.getElementById('editProgTitleInput')?.value.trim();
+  const newCost = document.getElementById('editProgCostInput')?.value.trim();
+  const newDur = document.getElementById('editProgDurInput')?.value.trim();
+
+  showConfirmPopup({
+    title: 'Save Program Changes?',
+    message: `Update "${newTitle || prog.title}" including the new cover image?`,
+    confirmText: 'Save Changes',
+    isDanger: false,
+    onConfirm: () => {
+      if (newTitle) prog.title = newTitle;
+      if (newCost) prog.cost_display = newCost;
+      if (newDur) prog.duration_display = newDur;
+      if (_editingCoverDataUrl) {
+        prog.image = _editingCoverDataUrl;
+        try {
+          const saved = JSON.parse(localStorage.getItem('cupt_custom_covers') || '{}');
+          saved[prog.id] = _editingCoverDataUrl;
+          localStorage.setItem('cupt_custom_covers', JSON.stringify(saved));
+        } catch (e) {}
+      }
+      closeAllModals();
+      renderPrograms();
+      showToast('Saved program and cover image successfully!');
+    }
+  });
 };
 
 window.deleteProgramScoped = function(progId) {
@@ -1555,8 +1655,10 @@ function renderSidebarCalendar() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  applySavedCustomCovers();
   applyV1RolePermissions();
   renderSidebarCalendar();
+  setTimeout(() => { applySavedCustomCovers(); renderPrograms(); }, 300);
   setTimeout(initRealThailandLeafletMap, 250);
   setTimeout(initProgramFilterBar, 150);
 });

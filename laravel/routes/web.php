@@ -13,6 +13,9 @@ Route::post('/register', [MobilityController::class, 'register'])->name('registe
 
 Route::post('/logout', [MobilityController::class, 'logout'])->name('logout');
 
+Route::get('/admin/roles', [MobilityController::class, 'roleSettings'])->name('admin.roles');
+Route::post('/admin/roles/{id}', [MobilityController::class, 'updateUserRole'])->name('admin.roles.update');
+
 Route::prefix('api')->group(function () {
     Route::get('/programs', [MobilityController::class, 'apiPrograms'])->name('api.programs');
     Route::get('/universities', [MobilityController::class, 'apiUniversities'])->name('api.universities');

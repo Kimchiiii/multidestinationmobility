@@ -305,14 +305,11 @@
         </div>
       </form>
 
-      <!-- REAL LARAVEL REGISTER FORM (Passport No., Email, Full Name, Password + Confirm Match) -->
+      <!-- REAL LARAVEL REGISTER FORM (Full Name, Email, Password + Confirm Match) -->
       <form id="registerForm" method="POST" action="{{ route('register.post') }}" style="display:none;" onsubmit="return checkPasswordMatch();">
         @csrf
         <div class="auth-input-group">
           <input type="text" name="name" id="regName" class="auth-input" placeholder="Full Name (ชื่อ-นามสกุล)" value="{{ old('name') }}" required>
-        </div>
-        <div class="auth-input-group">
-          <input type="text" name="passport_no" id="regPassport" class="auth-input" placeholder="Passport No. (หมายเลขหนังสือเดินทาง)" value="{{ old('passport_no') }}" required>
         </div>
         <div class="auth-input-group">
           <input type="email" name="email" id="regEmail" class="auth-input" placeholder="Email (อีเมล)" value="{{ old('email') }}" required>
